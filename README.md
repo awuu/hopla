@@ -6,7 +6,7 @@
 
 ### Move files between your PC and your phone. For Windows.
 
-![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0A84FF?style=flat-square) ![Electron](https://img.shields.io/badge/Electron-45-2340D9?style=flat-square) [![Tests](https://img.shields.io/github/actions/workflow/status/awuu/hopla/test.yml?branch=main&style=flat-square&label=tests)](https://github.com/awuu/hopla/actions/workflows/test.yml) [![MIT](https://img.shields.io/badge/MIT-FF9F0A?style=flat-square)](LICENSE)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0A84FF?style=flat-square) ![Electron](https://img.shields.io/badge/Electron-45-6DB6FF?style=flat-square) [![Tests](https://img.shields.io/github/actions/workflow/status/awuu/hopla/test.yml?branch=main&style=flat-square&label=tests)](https://github.com/awuu/hopla/actions/workflows/test.yml) [![MIT](https://img.shields.io/badge/MIT-FF9F0A?style=flat-square)](LICENSE)
 
 **A small glass pill sits at the top of your screen. Drop a file on it, scan the QR code, download the file in your phone’s browser.**
 It works the other way too. No account, no cloud, and nothing to install on the phone.

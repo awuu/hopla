@@ -9,6 +9,6 @@
     <path d="M104 38h40l30 30v64a13 13 0 0 1-13 13h-57a13 13 0 0 1-13-13V51a13 13 0 0 1 13-13z" fill="url(#file)"/>
     <path d="M144 38l30 30h-20a10 10 0 0 1-10-10z" fill="#fff" fill-opacity=".8"/>
   </g>
-  <path d="M46 170q82 56 164 0" fill="none" stroke="#2340D9" stroke-width="18" stroke-linecap="round"/>
-  <path d="M64 188v26M192 188v26" stroke="#2340D9" stroke-width="18" stroke-linecap="round"/>
+  <path d="M46 170q82 56 164 0" fill="none" stroke="#6db6ff" stroke-width="18" stroke-linecap="round"/>
+  <path d="M64 188v26M192 188v26" stroke="#6db6ff" stroke-width="18" stroke-linecap="round"/>
 </svg>
