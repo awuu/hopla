@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } = require('electron');
 const { removeLeftovers } = require('../server/files');
-const { openFirewall } = require('./firewall');
+const { isAllowed, setAllowed } = require('./firewall');
 const { LANGUAGES, POSITIONS, loadSettings, saveSettings } = require('./settings');
 const { Share } = require('./share');
 const strings = require('./strings');
@@ -30,7 +30,7 @@ let tray = null; // zmienna globalna, inaczej ikona zniknie przy sprzątaniu pam
 let settings = null;
 let share = null;
 let text = null;
-let firewall = 'closed';
+let firewall = 'closed'; // closed, waiting, open albo failed
 let lang = 'en';
 let size = START_SIZE;
 let quitting = false;
@@ -223,11 +223,19 @@ function changeBackground(value) {
   pushState();
 }
 
-async function unblock() {
-  if (firewall === 'waiting' || firewall === 'open') return;
+async function changeFirewall(allow) {
+  if (firewall === 'waiting') return;
   firewall = 'waiting';
   pushState();
-  firewall = (await openFirewall()) ? 'open' : 'failed';
+  if (await setAllowed(allow)) firewall = 'open';
+  else firewall = allow ? 'failed' : 'closed';
+  pushState();
+}
+
+// Wyjątek zostaje na stałe, więc przy starcie sprawdzamy, czy już jest.
+async function checkFirewall() {
+  const allowed = await isAllowed();
+  if (allowed && firewall === 'closed') firewall = 'open';
   pushState();
 }
 
@@ -299,6 +307,13 @@ function trayMenu() {
       checked: settings.background === true,
       click: (item) => changeBackground(item.checked),
     },
+    {
+      label: text.firewall,
+      type: 'checkbox',
+      checked: firewall === 'open',
+      enabled: firewall !== 'waiting',
+      click: (item) => run(changeFirewall(item.checked)),
+    },
     { type: 'separator' },
     { label: text.quit, click: () => app.quit() },
   ]);
@@ -358,7 +373,7 @@ function connectPill() {
   on('hide', nothing, hideWindow);
   on('set-lang', (data) => typeof data === 'string' && Object.hasOwn(LANGUAGES, data), changeLang);
   on('set-background', (data) => typeof data === 'boolean', changeBackground);
-  on('open-firewall', nothing, unblock);
+  on('open-firewall', nothing, () => changeFirewall(true));
   on('dismiss-notice', nothing, () => share.dismissNotice());
   on('set-host', shortText, (address) => share.setHost(address));
   on('copy-link', nothing, () => {
@@ -419,6 +434,7 @@ if (!app.requestSingleInstanceLock()) {
     screen.on('display-removed', placeWindow);
     nativeTheme.on('updated', pushState);
     run(removeLeftovers(settings.saveDir));
+    run(checkFirewall());
     if (paths.length > 0) run(share.share(paths));
   });
 

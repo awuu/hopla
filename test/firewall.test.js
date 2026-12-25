@@ -2,19 +2,29 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { firewallScript } = require('../src/main/firewall');
+const { RULE, allowScript, checkScript, denyScript } = require('../src/main/firewall');
 
-const script = firewallScript("C:\\Program Files\\Ada's\\Hopla.exe", 1234);
+const exe = "C:\\Program Files\\Ada's\\Hopla.exe";
+const allow = allowScript(exe);
 
 test('wyjątek dotyczy tylko Hopli i tylko sieci lokalnej', () => {
-  assert.match(script, /New-NetFirewallRule .*-Program 'C:\\Program Files\\Ada''s\\Hopla\.exe' -Protocol TCP -RemoteAddress LocalSubnet/);
-  assert.doesNotMatch(script, /Set-NetFirewallProfile|Enabled False/);
+  assert.match(allow, /New-NetFirewallRule .*-Program 'C:\\Program Files\\Ada''s\\Hopla\.exe' -Protocol TCP -RemoteAddress LocalSubnet/);
+  assert.doesNotMatch(allow, /Set-NetFirewallProfile|Enabled False/);
 });
 
-test('wyjątek znika po zamknięciu programu', () => {
-  assert.ok(script.indexOf('Wait-Process -Id 1234') < script.lastIndexOf('Remove-NetFirewallRule'));
+test('ponowne odblokowanie zastępuje wyjątek, zamiast dodawać drugi', () => {
+  assert.ok(allow.indexOf('Remove-NetFirewallRule') < allow.indexOf('New-NetFirewallRule'));
+  assert.equal(allow.match(/New-NetFirewallRule/g).length, 1);
 });
 
-test('skrypt nie zawiera cudzysłowu, który przerwałby polecenie', () => {
-  assert.ok(!script.includes('"'));
+test('usuwanie rusza tylko wyjątki Hopli', () => {
+  assert.equal(denyScript(), `Remove-NetFirewallRule -DisplayName '${RULE}', 'Hopla (temporary)' -ErrorAction SilentlyContinue`);
+});
+
+test('sprawdzanie porównuje ścieżkę programu', () => {
+  assert.match(checkScript(exe), /ApplicationName -eq 'C:\\Program Files\\Ada''s\\Hopla\.exe'/);
+});
+
+test('skrypty nie zawierają cudzysłowu, który przerwałby polecenie', () => {
+  for (const script of [allow, denyScript()]) assert.ok(!script.includes('"'));
 });

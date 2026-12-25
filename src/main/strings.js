@@ -14,6 +14,7 @@ module.exports = {
     right: 'Po prawej',
     language: 'Język',
     background: 'Działaj w tle i startuj z Windows',
+    firewall: 'Przepuszczaj Hoplę przez zaporę',
     quit: 'Zakończ Hoplę',
   },
   en: {
@@ -28,6 +29,7 @@ module.exports = {
     right: 'Right',
     language: 'Language',
     background: 'Run in the background and start with Windows',
+    firewall: 'Let Hopla through the firewall',
     quit: 'Quit Hopla',
   },
   zh: {
@@ -42,6 +44,7 @@ module.exports = {
     right: '右侧',
     language: '语言',
     background: '在后台运行并随 Windows 启动',
+    firewall: '允许 Hopla 通过防火墙',
     quit: '退出 Hopla',
   },
   ru: {
@@ -56,6 +59,7 @@ module.exports = {
     right: 'Справа',
     language: 'Язык',
     background: 'Работать в фоне и запускаться с Windows',
+    firewall: 'Пропускать Hopla через брандмауэр',
     quit: 'Выйти из Hopla',
   },
 };

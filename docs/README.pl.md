@@ -46,7 +46,7 @@ Pliki nie mają płatnego certyfikatu wydawcy, więc SmartScreen może pokazać 
 ## Telefon się nie łączy?
 
 - Połącz oba urządzenia z **tym samym Wi-Fi** i wyłącz VPN w telefonie.
-- Kliknij **Odblokuj w zaporze** i zgódź się w oknie Windows. Zapora zostaje włączona: przepuszcza tylko Hoplę, tylko z Twojej sieci i tylko do jej zamknięcia.
+- Kliknij **Odblokuj w zaporze** i zgódź się w oknie Windows. Zapora zostaje włączona: przepuszcza tylko Hoplę, tylko z Twojej sieci. Windows pyta raz, a wyjątek zostaje. Usuniesz go, klikając prawym przyciskiem ikonę przy zegarze i odznaczając **Przepuszczaj Hoplę przez zaporę**. Zrób to też przed odinstalowaniem.
 - Masz antywirus z własną zaporą, np. ESET? Oznacz w nim swoje Wi-Fi jako zaufane.
 - **Sieci dla gości, hotelowe i firmowe** często blokują takie połączenia. Pomaga hotspot z telefonu.
 - W panelu możesz ręcznie zmienić adres komputera.

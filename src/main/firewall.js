@@ -2,42 +2,56 @@
 
 const { execFile } = require('node:child_process');
 
-const RULE = 'Hopla (temporary)';
+const RULE = 'Hopla (local network)';
+const OLD_RULE = 'Hopla (temporary)'; // tak nazywał się wyjątek w wersji 1.0.0
 
 const quote = (value) => `'${value.replaceAll("'", "''")}'`;
 
-// Tego nie robimy: wyłączanie całej zapory. Powstaje jeden wyjątek, tylko dla
+// Tego nie robimy: wyłączanie całej zapory. Powstaje jeden stały wyjątek, tylko dla
 // tego programu, tylko TCP i tylko dla urządzeń z tej samej sieci.
-// Skrypt czeka z prawami administratora, aż Hopla się zamknie, i sprząta po sobie.
-function firewallScript(exe, pid) {
+// Zostaje po zamknięciu Hopli, żeby Windows pytał o zgodę raz, a nie za każdym razem.
+function allowScript(exe) {
   return [
-    `$rule = ${quote(RULE)}`,
-    'Remove-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue',
+    denyScript(),
     // "Anuluj" w oknie zapory tworzy regułę blokującą, a ta wygrywa z każdym wyjątkiem.
-    `$blocks = @(Get-NetFirewallApplicationFilter -Program ${quote(exe)} -ErrorAction SilentlyContinue | ` +
-      "Get-NetFirewallRule | Where-Object { $_.Action -eq 'Block' -and $_.Enabled -eq 'True' })",
-    '$blocks | Disable-NetFirewallRule',
-    `New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -Program ${quote(exe)} ` +
-      '-Protocol TCP -RemoteAddress LocalSubnet -Profile Any | Out-Null',
-    `Wait-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue`,
-    'Remove-NetFirewallRule -DisplayName $rule',
-    '$blocks | Enable-NetFirewallRule',
+    `Get-NetFirewallApplicationFilter -Program ${quote(exe)} -ErrorAction SilentlyContinue | ` +
+      "Get-NetFirewallRule | Where-Object { $_.Action -eq 'Block' } | Disable-NetFirewallRule",
+    `New-NetFirewallRule -DisplayName ${quote(RULE)} -Direction Inbound -Action Allow -Program ${quote(exe)} ` +
+      '-Protocol TCP -RemoteAddress LocalSubnet -Profile Any',
   ].join('; ');
 }
 
-// Windows pyta o zgodę administratora. Odmowa kończy polecenie błędem.
-// Zwraca true dopiero wtedy, gdy wyjątek naprawdę istnieje.
-function openFirewall() {
-  const launch = [
+function denyScript() {
+  return `Remove-NetFirewallRule -DisplayName ${quote(RULE)}, ${quote(OLD_RULE)} -ErrorAction SilentlyContinue`;
+}
+
+// Kod wyjścia 0 oznacza, że włączony wyjątek istnieje i wskazuje właśnie ten plik .exe.
+// Get-NetFirewallRule potrzebuje na to około 10 sekund, a ten obiekt Windows około jednej.
+function checkScript(exe) {
+  return [
     "$ErrorActionPreference = 'Stop'",
-    'Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList $env:HOPLA_ARGS',
-    `foreach ($i in 1..30) { if (Get-NetFirewallRule -DisplayName ${quote(RULE)} -ErrorAction SilentlyContinue) { exit 0 }; Start-Sleep -Milliseconds 500 }`,
+    `try { $rule = (New-Object -ComObject HNetCfg.FwPolicy2).Rules.Item(${quote(RULE)}) } catch { exit 1 }`,
+    `if ($rule.Enabled -and $rule.Action -eq 1 -and $rule.ApplicationName -eq ${quote(exe)}) { exit 0 }`,
     'exit 1',
   ].join('; ');
-  const env = { ...process.env, HOPLA_ARGS: `-NoProfile -Command "${firewallScript(process.execPath, process.pid)}"` };
+}
+
+function powershell(command, env = process.env) {
   return new Promise((resolve) => {
-    execFile('powershell.exe', ['-NoProfile', '-Command', launch], { env, windowsHide: true }, (error) => resolve(!error));
+    execFile('powershell.exe', ['-NoProfile', '-Command', command], { env, windowsHide: true }, (error) => resolve(!error));
   });
 }
 
-module.exports = { firewallScript, openFirewall };
+// Odczyt reguł nie wymaga praw administratora.
+const isAllowed = () => powershell(checkScript(process.execPath));
+
+// Zmiana wymaga zgody administratora. Nie ufamy samemu kliknięciu "Tak":
+// na końcu sprawdzamy, czy wyjątek naprawdę istnieje.
+async function setAllowed(allow) {
+  const script = allow ? allowScript(process.execPath) : denyScript();
+  const env = { ...process.env, HOPLA_ARGS: `-NoProfile -Command "${script}"` };
+  await powershell('Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList $env:HOPLA_ARGS', env);
+  return isAllowed();
+}
+
+module.exports = { RULE, allowScript, checkScript, denyScript, isAllowed, setAllowed };

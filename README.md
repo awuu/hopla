@@ -69,7 +69,7 @@ The files have no paid publisher certificate, so SmartScreen may show an “unkn
 
 Hopla opens these tips by itself if the phone stays silent for 15 seconds.
 
-- Click **Unblock in the firewall** and accept the Windows prompt. This does not turn the firewall off: it lets in only Hopla, only from your local network, and only until Hopla closes.
+- Click **Unblock in the firewall** and accept the Windows prompt. This does not turn the firewall off: it lets in only Hopla, only from your local network. Windows asks once and the rule stays. To remove it, right-click the tray icon and untick **Let Hopla through the firewall**. Do that before uninstalling too.
 
 - Put both devices on the **same Wi-Fi** and turn off the VPN on the phone.
 - Using an antivirus with its own firewall, such as ESET? Mark your Wi-Fi as trusted there.
@@ -98,7 +98,7 @@ flowchart LR
 | Uploads go to a `.part` file and are renamed at the end | A broken transfer never looks like a finished file |
 | A free name is reserved with the `wx` flag | Checking and creating is one step, so two uploads cannot take the same name |
 | Node’s 5-minute request limit is replaced by a 2-minute idle limit | A long video gets through, a dead connection does not hang |
-| The firewall button adds one temporary rule | Turning the whole firewall off would expose every other program too |
+| The firewall button adds one rule, for this program and the local network only | Turning the whole firewall off would expose every other program too. The rule stays, so nobody has to approve it every time |
 | The glass is two windows | Windows blurs only nearly square windows, so a blurred one lies under the rounded one |
 
 <a id="security"></a>
