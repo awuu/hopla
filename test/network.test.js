@@ -9,17 +9,17 @@ function card(address, { netmask = '255.255.255.0', mac = 'a4:00:00:00:00:01', i
 }
 
 const typicalPc = {
-  'vEthernet (WSL (Hyper-V firewall))': card('172.31.240.1'),
-  'Ethernet 10': card('10.212.0.5', { netmask: '255.255.255.255' }),
+  'vEthernet (WSL (Hyper-V firewall))': card('172.20.0.1'),
+  'Ethernet 10': card('10.8.0.5', { netmask: '255.255.255.255' }),
   'Ethernet 3': card('192.168.56.1', { mac: '0a:00:27:00:00:03' }),
   Tailscale: card('100.100.0.1'),
   Ethernet: card('169.254.10.10'),
-  'Wi-Fi': card('192.168.0.123'),
+  'Wi-Fi': card('192.168.1.20'),
   Loopback: card('127.0.0.1', { internal: true }),
 };
 
 test('wybiera Wi-Fi mimo VPN, WSL, VirtualBoxa i Tailscale', () => {
-  assert.equal(pickAddress(typicalPc), '192.168.0.123');
+  assert.equal(pickAddress(typicalPc), '192.168.1.20');
 });
 
 test('wirtualne karty zostają na liście do ręcznego wyboru', () => {
