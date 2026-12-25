@@ -12,6 +12,7 @@ const strings = require('./strings');
 
 // Większość skrótów z klawiszem Windows zajmuje system. Win+J jest wolny (poza komputerami Copilot+).
 const SHORTCUT = 'Super+J';
+const AUTHOR_URL = 'https://github.com/awuu';
 const HIDE_AFTER_END = 1200;
 const TOP_GAP = 6;
 const WIDEST = 340; // szerokość otwartego panelu, z niej liczymy położenie
@@ -340,6 +341,8 @@ function connectPill() {
   on('choose', nothing, chooseFiles);
   on('receive', nothing, receive);
   on('change-folder', nothing, changeSaveDir);
+  // Adres jest stały i zapisany tutaj, więc strona nie może otworzyć niczego innego.
+  on('open-author', nothing, () => shell.openExternal(AUTHOR_URL));
   on('accept-firewall', nothing, () => {
     changeSettings({ firewallExplained: true });
     return share.acceptFirewall();

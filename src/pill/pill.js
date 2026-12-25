@@ -73,6 +73,7 @@ function setLanguage(lang) {
   $('menu-text').textContent = text.menu;
   $('folder-title').textContent = text.folder;
   $('change-folder').textContent = text.change;
+  $('author').textContent = text.author;
   $('choose-text').textContent = text.choose;
   $('receive-text').textContent = text.receive;
   $('firewall-title').textContent = text.firewallTitle;
@@ -338,6 +339,7 @@ $('unblock').addEventListener('click', () => window.hopla.openFirewall());
 $('choose').addEventListener('click', () => window.hopla.choose());
 $('add').addEventListener('click', () => window.hopla.choose());
 $('change-folder').addEventListener('click', () => window.hopla.changeFolder());
+$('author').addEventListener('click', () => window.hopla.openAuthor());
 $('receive').addEventListener('click', () => window.hopla.receive());
 $('firewall-ok').addEventListener('click', () => window.hopla.acceptFirewall());
 $('firewall-cancel').addEventListener('click', () => {

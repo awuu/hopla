@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('hopla', {
     ipcRenderer.send('share', files.map((file) => webUtils.getPathForFile(file)).filter(Boolean)),
   choose: () => ipcRenderer.send('choose'),
   changeFolder: () => ipcRenderer.send('change-folder'),
+  openAuthor: () => ipcRenderer.send('open-author'),
   receive: () => ipcRenderer.send('receive'),
   acceptFirewall: () => ipcRenderer.send('accept-firewall'),
   setLang: (lang) => ipcRenderer.send('set-lang', lang),
