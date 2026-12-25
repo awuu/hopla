@@ -163,8 +163,8 @@ function createWindow(visible) {
 function hideWindow() {
   win.hide();
   glass?.hide();
-  // Bez pracy w tle schowana Hopla nie ma po co działać, chyba że trwa sesja.
-  if (!settings.background && !share.state.session) app.quit();
+  // Gdy ktoś nie chce pracy w tle, schowana Hopla się zamyka, chyba że trwa sesja.
+  if (settings.background === false && !share.state.session) app.quit();
 }
 
 function showWindow() {

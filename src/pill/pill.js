@@ -325,7 +325,7 @@ window.hopla.onOpen(() => setOpen(true));
 
 function toggle() {
   // Bez pracy w tle zamknięcie panelu kończy program, chyba że trwa sesja.
-  if (open && !state.background && !state.session) window.hopla.hide();
+  if (open && state.background === false && !state.session) window.hopla.hide();
   else setOpen(!open);
 }
 $('pill').addEventListener('click', toggle);
