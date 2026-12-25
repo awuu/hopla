@@ -28,8 +28,10 @@ jobs:
       - name: Checksums
         shell: pwsh
         run: |
-          Get-ChildItem dist/Hopla-*.exe | Get-FileHash -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist/SHA256SUMS.txt
+          # Unix line endings, otherwise sha256sum -c cannot read the list
+          $sums = Get-ChildItem dist/Hopla-*.exe | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)`n" }
+          Set-Content dist/SHA256SUMS.txt (-join $sums) -NoNewline
       # Signed proof that the files were built here from this commit. GitHub offers it only for public repositories.
       - name: Attest
         if: ${{ !github.event.repository.private }}
