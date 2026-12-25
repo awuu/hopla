@@ -1,0 +1,18 @@
+{
+  "name": "hopla",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Drop a file on the pill, scan the QR code, get it on your phone.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
