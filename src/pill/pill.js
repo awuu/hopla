@@ -159,7 +159,7 @@ function drawPill() {
   const total = active.reduce((sum, t) => sum + t.size, 0);
   const sent = active.reduce((sum, t) => sum + t.bytes, 0);
   const progress = total ? Math.min(1, sent / total) : 0;
-  $('pill-bar').hidden = active.length === 0;
+  $('pill-bar').hidden = open || active.length === 0;
   $('pill-bar').firstElementChild.style.transform = `scaleX(${progress})`;
 
   if (flash && !open) $('pill-text').textContent = flash;

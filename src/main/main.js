@@ -13,12 +13,14 @@ const TOP_GAP = 6;
 const WIDEST = 340; // szerokość otwartego panelu, z niej liczymy położenie
 const START_SIZE = { width: 132, height: 38 };
 const GLASS_INSET = 4;
+const GLASS_DELAY = 90;
 
 // Windows rozmywa tło okien od wersji 11 22H2. Na starszych pigułka jest prawie biała.
 const HAS_BLUR = process.platform === 'win32' && Number(os.release().split('.')[2]) >= 22621;
 
 let win = null;
 let glass = null; // rozmyta tafla pod pigułką
+let glassTimer = null;
 let tray = null; // zmienna globalna, inaczej ikona zniknie przy sprzątaniu pamięci
 let settings = null;
 let share = null;
@@ -55,8 +57,18 @@ function placeWindow() {
     width: size.width,
     height: Math.min(size.height, workArea.height - 2 * TOP_GAP),
   };
+  const grows = bounds.height > win.getBounds().height;
   win.setBounds(bounds);
-  glass?.setBounds({
+  if (!glass) return;
+  // Gdy panel rośnie, tafla czeka, aż jego treść się narysuje. Inaczej przez
+  // moment byłoby widać sam ciemny prostokąt.
+  clearTimeout(glassTimer);
+  if (grows) glassTimer = setTimeout(() => placeGlass(bounds), GLASS_DELAY);
+  else placeGlass(bounds);
+}
+
+function placeGlass(bounds) {
+  glass.setBounds({
     x: bounds.x + GLASS_INSET,
     y: bounds.y + GLASS_INSET,
     width: bounds.width - 2 * GLASS_INSET,

@@ -1,0 +1,46 @@
+# A tag such as v1.0.0 builds the .exe files on GitHub from exactly that commit and publishes them.
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions: {}
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Tag must match the app version
+        shell: pwsh
+        run: if ("v$((Get-Content package.json | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Tag and package.json differ' }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/Hopla-*.exe | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist/SHA256SUMS.txt
+      # Signed proof that the files were built here from this commit. GitHub offers it only for public repositories.
+      - name: Attest
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/Hopla-*.exe
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create $env:GITHUB_REF_NAME dist/Hopla-Setup.exe dist/Hopla-Portable.exe dist/SHA256SUMS.txt
+          --repo $env:GITHUB_REPOSITORY --verify-tag --title "Hopla $env:GITHUB_REF_NAME"
+          --notes "Download **Hopla-Setup.exe** and run it. **Hopla-Portable.exe** works without installing. Built by GitHub from commit $env:GITHUB_SHA. SHA256SUMS.txt holds the checksums."

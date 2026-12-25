@@ -28,8 +28,14 @@
     "appId": "io.github.awuu.hopla",
     "productName": "Hopla",
     "copyright": "Copyright © 2026 awuu",
-    "files": ["src/**/*", "package.json"],
-    "electronLanguages": ["en-US", "pl"],
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "pl"
+    ],
     "electronFuses": {
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
@@ -37,14 +43,18 @@
       "onlyLoadAppFromAsar": true
     },
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "build/icon.png"
     },
     "nsis": {
       "artifactName": "Hopla-Setup.exe",
       "oneClick": true,
       "perMachine": false,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
     },
     "portable": {
       "artifactName": "Hopla-Portable.exe"
