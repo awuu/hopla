@@ -3,16 +3,20 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, screen, shell, Tray } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } = require('electron');
 const { removeLeftovers } = require('../server/files');
-const { POSITIONS, loadSettings, saveSettings } = require('./settings');
+const { openFirewall } = require('./firewall');
+const { LANGUAGES, POSITIONS, loadSettings, saveSettings } = require('./settings');
 const { Share } = require('./share');
 const strings = require('./strings');
 
+// Większość skrótów z klawiszem Windows zajmuje system. Win+J jest wolny (poza komputerami Copilot+).
+const SHORTCUT = 'Super+J';
+const HIDE_AFTER_END = 1200;
 const TOP_GAP = 6;
 const WIDEST = 340; // szerokość otwartego panelu, z niej liczymy położenie
 const START_SIZE = { width: 132, height: 38 };
-const GLASS_INSET = 4;
+const GLASS_INSET = 5;
 const GLASS_DELAY = 90;
 
 // Windows rozmywa tło okien od wersji 11 22H2. Na starszych pigułka jest prawie biała.
@@ -25,6 +29,7 @@ let tray = null; // zmienna globalna, inaczej ikona zniknie przy sprzątaniu pam
 let settings = null;
 let share = null;
 let text = null;
+let firewall = 'closed';
 let lang = 'en';
 let size = START_SIZE;
 let quitting = false;
@@ -77,7 +82,7 @@ function placeGlass(bounds) {
 }
 
 // Szkło to dwa okna. Rozmycie daje Windows, ale tylko w oknach o prawie
-// kwadratowych rogach. Dlatego rozmyta tafla jest o 4 px mniejsza i leży pod
+// kwadratowych rogach. Dlatego rozmyta tafla jest o 5 px mniejsza i leży pod
 // właściwym oknem, które rysuje okrągły kształt i jasną krawędź.
 function createGlass() {
   glass = new BrowserWindow({
@@ -110,7 +115,7 @@ function showGlass() {
   win.moveTop();
 }
 
-function createWindow() {
+function createWindow(visible) {
   if (HAS_BLUR) createGlass();
   win = new BrowserWindow({
     ...START_SIZE,
@@ -148,6 +153,7 @@ function createWindow() {
   });
   win.once('ready-to-show', () => {
     placeWindow();
+    if (!visible) return; // Hopla czeka w tle na skrót albo kliknięcie w zasobniku
     win.showInactive(); // nie zabieramy fokusu programowi, w którym ktoś pisze
     showGlass();
   });
@@ -157,12 +163,20 @@ function createWindow() {
 function hideWindow() {
   win.hide();
   glass?.hide();
+  // Bez pracy w tle schowana Hopla nie ma po co działać, chyba że trwa sesja.
+  if (!settings.background && !share.state.session) app.quit();
 }
 
 function showWindow() {
   win.show();
   showGlass();
   win.focus();
+}
+
+// Ręczne uruchomienie od razu otwiera menu, a skrót pokazuje samą pigułkę.
+function openPanel() {
+  showWindow();
+  win.webContents.send('open');
 }
 
 function toggleWindow() {
@@ -175,11 +189,46 @@ let pushTimer = null;
 function pushState() {
   pushTimer ??= setTimeout(() => {
     pushTimer = null;
-    if (win && !win.isDestroyed()) win.webContents.send('state', { lang, blur: HAS_BLUR, ...share.state });
+    if (win && !win.isDestroyed()) win.webContents.send('state', {
+      ...share.state,
+      lang,
+      // Po wyłączeniu efektów przezroczystości Windows maluje taflę na szaro.
+      blur: HAS_BLUR && !nativeTheme.prefersReducedTransparency,
+      firewall,
+      saveDir: settings.saveDir,
+      background: settings.background,
+      ask: settings.lang === undefined ? 'ask-lang' : settings.background === undefined ? 'ask-mode' : null,
+    });
   }, 50);
 }
 
 // --- Akcje wspólne dla pigułki i zasobnika ---
+
+function setLang(value) {
+  lang = value;
+  text = strings[lang];
+}
+
+function changeLang(value) {
+  changeSettings({ lang: value });
+  setLang(value);
+  pushState();
+}
+
+// Praca w tle ma sens tylko wtedy, gdy Hopla wstaje razem z Windows.
+function changeBackground(value) {
+  changeSettings({ background: value });
+  if (app.isPackaged) app.setLoginItemSettings({ ...loginItem(), openAtLogin: value });
+  pushState();
+}
+
+async function unblock() {
+  if (firewall === 'waiting' || firewall === 'open') return;
+  firewall = 'waiting';
+  pushState();
+  firewall = (await openFirewall()) ? 'open' : 'failed';
+  pushState();
+}
 
 async function chooseFiles() {
   const { filePaths } = await dialog.showOpenDialog({ properties: ['openFile', 'multiSelections'] });
@@ -204,13 +253,14 @@ async function changeSaveDir() {
     properties: ['openDirectory', 'createDirectory'],
   });
   if (filePaths[0]) changeSettings({ saveDir: filePaths[0] });
+  pushState();
 }
 
 // --- Zasobnik ---
 
 // Wersja portable rozpakowuje się do folderu tymczasowego,
 // więc autostart musi wskazywać oryginalny plik.
-const loginItem = () => ({ path: process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath });
+const loginItem = () => ({ path: process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath, args: ['--hidden'] });
 
 function trayMenu() {
   return Menu.buildFromTemplate([
@@ -234,11 +284,19 @@ function trayMenu() {
       })),
     },
     {
-      label: text.autostart,
+      label: text.language,
+      submenu: Object.entries(LANGUAGES).map(([code, label]) => ({
+        label,
+        type: 'radio',
+        checked: lang === code,
+        click: () => changeLang(code),
+      })),
+    },
+    {
+      label: text.background,
       type: 'checkbox',
-      visible: app.isPackaged,
-      checked: app.getLoginItemSettings(loginItem()).openAtLogin,
-      click: (item) => app.setLoginItemSettings({ ...loginItem(), openAtLogin: item.checked }),
+      checked: settings.background === true,
+      click: (item) => changeBackground(item.checked),
     },
     { type: 'separator' },
     { label: text.quit, click: () => app.quit() },
@@ -248,7 +306,7 @@ function trayMenu() {
 function createTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, '../assets/icon.png'));
   tray = new Tray(icon.resize({ width: 32, height: 32, quality: 'best' }));
-  tray.setToolTip('Hopla');
+  tray.setToolTip('Hopla (Win+J)');
   tray.on('click', toggleWindow);
   tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
 }
@@ -281,11 +339,23 @@ function connectPill() {
   on('share', pathList, (paths) => share.share(paths));
   on('choose', nothing, chooseFiles);
   on('receive', nothing, receive);
+  on('change-folder', nothing, changeSaveDir);
   on('accept-firewall', nothing, () => {
     changeSettings({ firewallExplained: true });
     return share.acceptFirewall();
   });
-  on('end', nothing, () => share.end());
+  on('end', nothing, () => {
+    share.end();
+    // Po skończonej pracy pigułka znika, chyba że w tej chwili powstał nowy link.
+    setTimeout(() => {
+      const { session, askFirewall } = share.state;
+      if (!session && !askFirewall && !win.isDestroyed()) hideWindow();
+    }, HIDE_AFTER_END);
+  });
+  on('hide', nothing, hideWindow);
+  on('set-lang', (data) => typeof data === 'string' && Object.hasOwn(LANGUAGES, data), changeLang);
+  on('set-background', (data) => typeof data === 'boolean', changeBackground);
+  on('open-firewall', nothing, unblock);
   on('dismiss-notice', nothing, () => share.dismissNotice());
   on('set-host', shortText, (address) => share.setHost(address));
   on('copy-link', nothing, () => {
@@ -317,27 +387,35 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', (event, args) => {
     if (!win) return;
-    showWindow();
     const paths = filesFromArgs(args);
-    if (paths.length > 0) run(share.share(paths));
+    if (paths.length === 0) return openPanel();
+    showWindow();
+    run(share.share(paths));
   });
 
   app.whenReady().then(() => {
-    lang = app.getLocale().startsWith('pl') ? 'pl' : 'en';
-    text = strings[lang];
     settings = loadSettings(settingsFile(), {
       position: 'center',
       saveDir: path.join(app.getPath('downloads'), 'Hopla'),
       firewallExplained: false,
     });
+    const system = app.getLocale().slice(0, 2);
+    setLang(settings.lang ?? (Object.hasOwn(LANGUAGES, system) ? system : 'en'));
     share = new Share({ settings, onChange: pushState });
     connectPill();
-    createWindow();
+    const paths = filesFromArgs(process.argv);
+    // Start razem z Windows jest cichy. Uruchomienie ręczne od razu coś pokazuje.
+    const quiet = process.argv.includes('--hidden') && settings.background === true;
+    createWindow(!quiet);
+    if (!quiet && paths.length === 0) win.webContents.once('did-finish-load', () => win.webContents.send('open'));
     createTray();
+    if (!globalShortcut.register(SHORTCUT, toggleWindow)) {
+      console.error('Skrót jest zajęty przez inny program:', SHORTCUT);
+    }
     screen.on('display-metrics-changed', placeWindow);
     screen.on('display-removed', placeWindow);
+    nativeTheme.on('updated', pushState);
     run(removeLeftovers(settings.saveDir));
-    const paths = filesFromArgs(process.argv);
     if (paths.length > 0) run(share.share(paths));
   });
 

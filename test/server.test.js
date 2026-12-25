@@ -214,7 +214,8 @@ test('przerwany transfer nie zostawia śladu', async (t) => {
   await waitFor(() => received().some((name) => name.endsWith('.part')), 'plik tymczasowy');
   req.destroy();
   await waitFor(() => received().length === 0, 'usunięcie pliku tymczasowego');
-  assert.equal(states.at(-1), 'failed');
+  // Zdarzenie przychodzi chwilę po usunięciu pliku.
+  await waitFor(() => states.at(-1) === 'failed', 'zdarzenie o przerwaniu');
   assert.ok(!states.includes('done'));
   assert.equal((await fetch(`${session.url}/files`)).status, 200);
 });

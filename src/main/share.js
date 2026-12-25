@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const QRCode = require('qrcode');
+const { qrImage } = require('./qr');
 const { createHoplaServer } = require('../server/server');
 const { listAddresses, pickAddress } = require('../server/network');
 
@@ -135,17 +135,12 @@ class Share {
     this.#server = server;
     try {
       const { token, url, expiresAt, files } = await server.openSession(paths);
-      const qr = await QRCode.toDataURL(url, {
-        width: 464,
-        margin: 2,
-        color: { dark: '#141B3CFF', light: '#FFFFFFFF' },
-      });
       if (this.#server !== server) return server.closeSession(token);
       this.#host = host;
       this.#paths = paths;
       this.#phoneSeen = false;
       this.#transfers = this.#transfers.filter((transfer) => transfer.state === 'active');
-      this.#session = { token, url, expiresAt, files, qr };
+      this.#session = { token, url, expiresAt, files, qr: qrImage(url) };
       this.#set(notice);
     } catch (error) {
       console.error('Nie udało się utworzyć linku:', error.message);

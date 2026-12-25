@@ -3,16 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#EEF2FD">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <title>Hopla</title>
   <link rel="icon" href="/assets/icon.png">
   <link rel="stylesheet" href="/assets/phone.css">
   <script src="/assets/phone.js" defer></script>
 </head>
 <body>
+  <!-- Ikony w jednym miejscu. Reszta strony używa ich przez <use href="#i-…">. -->
+  <svg hidden>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M8 3.5h5.5L18.5 8.5v9.5a2.5 2.5 0 0 1-2.5 2.5H8a2.5 2.5 0 0 1-2.5-2.5V6A2.5 2.5 0 0 1 8 3.5zM13.5 3.5V7a1.5 1.5 0 0 0 1.5 1.5h3.5M9 13h6M9 16.5h4"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><circle cx="8.7" cy="9.7" r="1.4"/><path d="M4 16.8l4.3-3.6 3 2.4 3.7-3.9 5.3 4.7"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3"/><path d="M15.5 11.3L21 8.3v7.4l-5.5-3z"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M9.2 17.5V7l10-2.5v10.7"/><circle cx="6.9" cy="17.5" r="2.3"/><circle cx="16.9" cy="15.2" r="2.3"/></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v8a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 17V9M10 13h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></symbol>
+  </svg>
+
   <header>
-    <span class="brand"><img src="/assets/icon.png" alt="" width="32" height="32">Hopla</span>
+    <span class="brand"><img src="/assets/icon.png" alt="" width="30" height="30">Hopla</span>
     <span id="time" class="time"></span>
   </header>
 

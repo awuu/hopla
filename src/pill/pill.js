@@ -1,7 +1,7 @@
 'use strict';
 
 const HOP_TIME = 620;
-const HELP_AFTER = 30_000;
+const HELP_AFTER = 15_000;
 
 const $ = (id) => document.getElementById(id);
 const shell = $('shell');
@@ -24,6 +24,26 @@ function element(tag, className, content = '') {
   node.className = className;
   node.textContent = content; // nigdy innerHTML: nazwa pliku to obcy tekst
   return node;
+}
+
+const KINDS = [
+  ['photo', /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|svg)$/i],
+  ['video', /\.(mp4|mov|mkv|avi|webm|m4v)$/i],
+  ['audio', /\.(mp3|m4a|wav|flac|ogg|aac)$/i],
+  ['zip', /\.(zip|rar|7z|gz)$/i],
+];
+
+// Ikona zależy tylko od rozszerzenia. Nieznany plik dostaje ikonę dokumentu.
+function kindIcon(name) {
+  const kind = KINDS.find(([, pattern]) => pattern.test(name))?.[0] ?? 'doc';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#i-${kind}`);
+  svg.append(use);
+  const tile = element('span', 'kind');
+  tile.setAttribute('aria-hidden', 'true');
+  tile.append(svg);
+  return tile;
 }
 
 function formatSize(bytes) {
@@ -51,8 +71,10 @@ function setLanguage(lang) {
   $('pill').title = text.open;
   $('zone-text').textContent = text.zone;
   $('menu-text').textContent = text.menu;
-  $('choose').textContent = text.choose;
-  $('receive').textContent = text.receive;
+  $('folder-title').textContent = text.folder;
+  $('change-folder').textContent = text.change;
+  $('choose-text').textContent = text.choose;
+  $('receive-text').textContent = text.receive;
   $('firewall-title').textContent = text.firewallTitle;
   $('firewall-text').textContent = text.firewallText;
   $('firewall-tip').textContent = text.firewallTip;
@@ -64,6 +86,12 @@ function setLanguage(lang) {
   $('end').textContent = text.end;
   $('help-title').textContent = text.help;
   $('help-list').replaceChildren(...text.tips.map((tip) => element('li', '', tip)));
+  $('mode-title').textContent = text.modeTitle;
+  $('mode-text').textContent = text.modeText;
+  $('mode-background').querySelector('.choice').textContent = text.modeBackground;
+  $('mode-background').querySelector('.info').textContent = text.modeBackgroundInfo;
+  $('mode-manual').querySelector('.choice').textContent = text.modeManual;
+  $('mode-manual').querySelector('.info').textContent = text.modeManualInfo;
   $('host-label').textContent = text.host;
   $('copy').textContent = text.copy;
 }
@@ -71,11 +99,11 @@ function setLanguage(lang) {
 // Wiersze zostają między odświeżeniami, żeby nie gubić fokusu i przewinięcia.
 function drawRows(list, rows) {
   const old = new Map([...list.children].map((node) => [node.dataset.id, node]));
-  const nodes = rows.map(({ id, name, info, bar, action }) => {
+  const nodes = rows.map(({ id, name, info, ring, action }) => {
     const node = old.get(id) ?? createRow(id, name);
     node.querySelector('.info').textContent = info;
-    node.querySelector('.bar').hidden = bar === null;
-    node.querySelector('.bar span').style.transform = `scaleX(${bar ?? 0})`;
+    node.querySelector('.ring').hidden = ring === null;
+    node.querySelector('.ring').style.setProperty('--part', ring ?? 0);
     const button = node.querySelector('.link');
     button.hidden = !action;
     button.onclick = action ?? null;
@@ -90,18 +118,15 @@ function drawRows(list, rows) {
 function createRow(id, name) {
   const node = element('li', 'row');
   node.dataset.id = id;
-  const label = element('span', 'name');
+  const title = element('span', 'name');
   const cut = Math.max(0, name.length - 8);
-  label.title = name;
-  label.append(element('span', 'name-start', name.slice(0, cut)), element('span', 'name-end', name.slice(cut)));
-  const side = element('span', 'info');
+  title.title = name;
+  title.append(element('span', 'name-start', name.slice(0, cut)), element('span', 'name-end', name.slice(cut)));
+  const label = element('span', 'label');
+  label.append(title, element('span', 'info'));
   const button = element('button', 'link');
   button.type = 'button';
-  const bar = element('span', 'bar');
-  bar.append(element('span', ''));
-  const right = element('span', '');
-  right.append(side, ' ', button);
-  node.append(label, right, bar);
+  node.append(kindIcon(name), label, element('span', 'ring'), button);
   return node;
 }
 
@@ -126,7 +151,7 @@ function drawSession() {
       id: `${session.token}-${file.id}`,
       name: file.name,
       info: status ? `${formatSize(file.size)} · ${status}` : formatSize(file.size),
-      bar: latest?.state === 'active' ? part(latest) : null,
+      ring: latest?.state === 'active' ? part(latest) : null,
     };
   }));
 
@@ -137,11 +162,15 @@ function drawSession() {
     id: `${t.id}-${t.name}`,
     name: t.name,
     info: describe(t) ?? formatSize(t.size),
-    bar: t.state === 'active' ? part(t) : null,
+    ring: t.state === 'active' ? part(t) : null,
     action: t.state === 'done' ? () => window.hopla.showReceived(t.id) : null,
   })));
 
   $('help').hidden = phoneSeen;
+  const { firewall } = state; // closed, waiting, open albo failed
+  $('unblock').disabled = firewall === 'waiting' || firewall === 'open';
+  $('unblock').textContent = { waiting: text.unblockWait, open: text.unblockDone }[firewall] ?? text.unblock;
+  $('unblock-info').textContent = { open: text.unblockNext, failed: text.unblockFailed }[firewall] ?? text.unblockInfo;
   const options = state.addresses.map(({ name, address, virtual }) => {
     const option = element('option', '', `${address} · ${name}${virtual ? ` (${text.virtual})` : ''}`);
     option.value = address;
@@ -159,8 +188,10 @@ function drawPill() {
   const total = active.reduce((sum, t) => sum + t.size, 0);
   const sent = active.reduce((sum, t) => sum + t.bytes, 0);
   const progress = total ? Math.min(1, sent / total) : 0;
-  $('pill-bar').hidden = open || active.length === 0;
-  $('pill-bar').firstElementChild.style.transform = `scaleX(${progress})`;
+  // Podczas transferu pierścień postępu zastępuje znak Hopli.
+  $('pill-ring').hidden = active.length === 0;
+  $('pill-ring').style.setProperty('--part', progress);
+  document.querySelector('.mark').toggleAttribute('hidden', active.length > 0);
 
   if (flash && !open) $('pill-text').textContent = flash;
   else if (active.length) $('pill-text').textContent = `${Math.floor(progress * 100)}%`;
@@ -181,9 +212,11 @@ function draw() {
 
   $('notice').hidden = !state.notice;
   $('notice').textContent = state.notice ? text.notices[state.notice] : '';
-  $('firewall').hidden = !state.askFirewall;
-  $('session').hidden = state.askFirewall || !state.session;
-  $('menu').hidden = state.askFirewall || Boolean(state.session);
+  // Naraz widać jedną sekcję: pytania startowe, zapora, sesja albo menu.
+  const view = state.ask ?? (state.askFirewall ? 'firewall' : state.session ? 'session' : 'menu');
+  for (const id of ['ask-lang', 'ask-mode', 'firewall', 'session', 'menu']) $(id).hidden = id !== view;
+  $('folder').textContent = `\u200e${state.saveDir}`; // znak LRM: ukośniki zostają na swoich miejscach
+  $('folder').title = state.saveDir;
   if (state.session) drawSession();
   drawPill();
   fitWindow();
@@ -220,7 +253,7 @@ window.hopla.onState((next) => {
     }
   }
   if (next.phoneSeen && !before?.phoneSeen) codeShown = false;
-  if (next.askFirewall) open = true;
+  if (next.askFirewall || next.ask) open = true;
   if (next.notice !== lastNotice) {
     lastNotice = next.notice;
     if (next.notice && next.notice !== 'expired') open = true;
@@ -288,9 +321,23 @@ document.addEventListener('drop', (event) => {
 
 // --- Przyciski ---
 
-$('pill').addEventListener('click', () => setOpen(!open));
+window.hopla.onOpen(() => setOpen(true));
+
+function toggle() {
+  // Bez pracy w tle zamknięcie panelu kończy program, chyba że trwa sesja.
+  if (open && !state.background && !state.session) window.hopla.hide();
+  else setOpen(!open);
+}
+$('pill').addEventListener('click', toggle);
+for (const button of document.querySelectorAll('[data-lang]')) {
+  button.addEventListener('click', () => window.hopla.setLang(button.dataset.lang));
+}
+$('mode-background').addEventListener('click', () => window.hopla.setBackground(true));
+$('mode-manual').addEventListener('click', () => window.hopla.setBackground(false));
+$('unblock').addEventListener('click', () => window.hopla.openFirewall());
 $('choose').addEventListener('click', () => window.hopla.choose());
 $('add').addEventListener('click', () => window.hopla.choose());
+$('change-folder').addEventListener('click', () => window.hopla.changeFolder());
 $('receive').addEventListener('click', () => window.hopla.receive());
 $('firewall-ok').addEventListener('click', () => window.hopla.acceptFirewall());
 $('firewall-cancel').addEventListener('click', () => {
@@ -312,8 +359,9 @@ $('copy').addEventListener('click', () => {
   setTimeout(() => { $('copy').textContent = text.copy; }, 2000);
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !open) return;
-  setOpen(false);
+  if (event.key !== 'Escape') return;
+  if (!open) return window.hopla.hide();
+  toggle();
   $('pill').focus();
 });
 

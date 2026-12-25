@@ -11,7 +11,7 @@ Działa też w drugą stronę. Bez konta, bez chmury i bez instalowania czegokol
 
 <a href="#instalacja">Instalacja</a> · <a href="#na-telefon">Na telefon</a> · <a href="#na-komputer">Na komputer</a> · <a href="#telefon-się-nie-łączy">Telefon się nie łączy?</a> · <a href="#bezpieczeństwo">Bezpieczeństwo</a>
 
-<img src="img/hop.gif" width="440" alt="Plik upuszczony na pigułkę odbija się od trampoliny i ląduje w telefonie, potem pojawia się kod QR">
+<img src="img/hop.gif" width="560" alt="Plik upuszczony na pigułkę odbija się od trampoliny i ląduje w telefonie, potem pojawia się kod QR">
 
 </div>
 
@@ -29,12 +29,15 @@ Działa też w drugą stronę. Bez konta, bez chmury i bez instalowania czegokol
 <td width="50%" align="center" valign="top"><img src="img/connected.png" alt="Pliki odebrane na komputerze"><br><b>Prosto do folderu</b><br><sub>Pliki trafiają do <code>Pobrane\Hopla</code>. Istniejący plik nigdy nie jest nadpisywany.</sub></td>
 </tr></table>
 
-Nie masz nic do wysłania? Kliknij pigułkę i wybierz **Odbierz z telefonu**.
+Nie masz nic do wysłania? Kliknij pigułkę i wybierz **Odbierz z telefonu**. W tym samym miejscu zmienisz folder na pliki z telefonu.
+
+<kbd>Win</kbd> + <kbd>J</kbd> pokazuje i chowa pigułkę, gdy Hopla działa w tle. Hopla mówi po polsku, angielsku, chińsku i rosyjsku.
 
 ## Instalacja
 
 1. Pobierz **[Hopla-Setup.exe](https://github.com/awuu/hopla/releases/latest)** i uruchom.
-2. Upuść plik na pigułkę. Za pierwszym razem zapora Windows zapyta o zgodę. Wybierz **Zezwalaj** i zaznacz też sieci publiczne, jeśli tak oznaczone jest Twoje domowe Wi-Fi.
+2. Wybierz język i zdecyduj, czy Hopla ma działać w tle, czy tylko wtedy, gdy ją otworzysz z menu Start.
+3. Upuść plik na pigułkę. Za pierwszym razem zapora Windows zapyta o zgodę. Wybierz **Zezwalaj** i zaznacz też sieci publiczne, jeśli tak oznaczone jest Twoje domowe Wi-Fi.
 
 Wersja **Hopla-Portable.exe** działa bez instalowania.
 
@@ -43,7 +46,8 @@ Pliki nie mają płatnego certyfikatu wydawcy, więc SmartScreen może pokazać 
 ## Telefon się nie łączy?
 
 - Połącz oba urządzenia z **tym samym Wi-Fi** i wyłącz VPN w telefonie.
-- W Zabezpieczeniach Windows otwórz **Zezwalaj aplikacji na dostęp przez zaporę** i zaznacz Hoplę dla obu rodzajów sieci.
+- Kliknij **Odblokuj w zaporze** i zgódź się w oknie Windows. Zapora zostaje włączona: przepuszcza tylko Hoplę, tylko z Twojej sieci i tylko do jej zamknięcia.
+- Masz antywirus z własną zaporą, np. ESET? Oznacz w nim swoje Wi-Fi jako zaufane.
 - **Sieci dla gości, hotelowe i firmowe** często blokują takie połączenia. Pomaga hotspot z telefonu.
 - W panelu możesz ręcznie zmienić adres komputera.
 

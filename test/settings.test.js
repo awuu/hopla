@@ -17,7 +17,7 @@ function tempFile(t) {
 
 test('ustawienia przeżywają zapis i odczyt', (t) => {
   const file = tempFile(t);
-  const changed = { ...defaults, position: 'right', firewallExplained: true };
+  const changed = { ...defaults, position: 'right', firewallExplained: true, lang: 'zh', background: false };
   saveSettings(file, changed);
   assert.deepEqual(loadSettings(file, defaults), changed);
 });
@@ -34,6 +34,6 @@ test('brak pliku i zepsuty plik dają wartości domyślne', (t) => {
 
 test('złe wartości są pomijane, a dobre zostają', (t) => {
   const file = tempFile(t);
-  saveSettings(file, { position: 'góra', saveDir: '../obok', firewallExplained: true, obce: 1 });
+  saveSettings(file, { position: 'góra', saveDir: '../obok', firewallExplained: true, lang: 'toString', background: 'tak', obce: 1 });
   assert.deepEqual(loadSettings(file, defaults), { ...defaults, firewallExplained: true });
 });

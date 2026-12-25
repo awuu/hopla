@@ -13,7 +13,7 @@ It works the other way too. No account, no cloud, and nothing to install on the 
 
 <a href="#install">Install</a> · <a href="#send">Send to phone</a> · <a href="#receive">Send to PC</a> · <a href="#connect">Phone not connecting?</a> · <a href="#how">How it works</a> · <a href="#security">Security</a> · <a href="#faq">FAQ</a> · <a href="#develop">Develop</a>
 
-<img src="docs/img/hop.gif" width="440" alt="A file dropped on the pill bounces off a trampoline into a phone, then the QR code appears">
+<img src="docs/img/hop.gif" width="560" alt="A file dropped on the pill bounces off a trampoline into a phone, then the QR code appears">
 
 </div>
 
@@ -23,7 +23,7 @@ It works the other way too. No account, no cloud, and nothing to install on the 
 
 <table><tr>
 <td width="50%" align="center" valign="top"><img src="docs/img/zone.png" alt="The pill opens when you drag a file over it"><br><b>1. Drop</b><br><sub>Drag one or more files onto the pill. It opens up and shows where to let go.</sub></td>
-<td width="50%" align="center" valign="top"><img src="docs/img/pill.png" alt="The pill on the desktop"><br><b>Out of the way</b><br><sub>The rest of the time it is just a pill. Put it on the left, in the center or on the right, or hide it in the tray.</sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/pill.png" alt="The pill on the desktop"><br><b>Out of the way</b><br><sub>Hopla waits in the background. <kbd>Win</kbd> + <kbd>J</kbd> shows the pill at the top of the screen and hides it again.</sub></td>
 </tr><tr>
 <td width="50%" align="center" valign="top"><img src="docs/img/code.png" alt="QR code in the open panel"><br><b>2. Scan</b><br><sub>Point the phone’s camera at the code. The link works for 10 minutes.</sub></td>
 <td width="50%" align="center" valign="top"><img src="docs/img/phone-files.png" alt="List of files on the phone"><br><b>3. Download</b><br><sub>Pick the files you want. Drop more on the pill and they show up here without scanning again.</sub></td>
@@ -37,13 +37,14 @@ It works the other way too. No account, no cloud, and nothing to install on the 
 <td width="50%" align="center" valign="top"><img src="docs/img/phone-sent.png" alt="Files sent from the phone"><br><b>Send to computer</b><br><sub>The same page sends photos, videos and any other file, with progress, cancel and retry.</sub></td>
 <td width="50%" align="center" valign="top"><img src="docs/img/connected.png" alt="Files received on the computer"><br><b>Straight to a folder</b><br><sub>Files land in <code>Downloads\Hopla</code>. Existing files are never overwritten: you get <code>photo (1).jpg</code>.</sub></td>
 </tr><tr>
-<td width="50%" align="center" valign="top"><img src="docs/img/menu.png" alt="Menu of the pill"><br><b>Nothing to send?</b><br><sub>Click the pill and choose <b>Receive from phone</b>. You get a code without picking any file.</sub></td>
-<td width="50%" align="center" valign="top"><img src="docs/img/phone-ended.png" alt="Message about an expired link"><br><b>Clear when it is over</b><br><sub>When you end the session or the link expires, the phone says so and tells you what to do.</sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/menu.png" alt="Menu of the pill"><br><b>Nothing to send?</b><br><sub>Click the pill and choose <b>Receive from phone</b>. This is also where you change the folder for received files.</sub></td>
+<td width="50%" align="center" valign="top"><img src="docs/img/phone-dark.png" alt="The phone page in dark mode"><br><b>Dark mode</b><br><sub>The page follows the phone’s light or dark theme and its language.</sub></td>
 </tr></table>
 
 - **Big files:** data is streamed, so the size of the file does not fill up memory
 - **Keyboard:** every button works without a mouse, <kbd>Esc</kbd> closes the panel
-- **Language:** English and Polish, picked from your system
+- **Four languages:** Polish, English, Chinese and Russian. Hopla asks once at the first start, and the phone uses its own language
+- **Background or not:** let Hopla start with Windows and wait for <kbd>Win</kbd> + <kbd>J</kbd>, or open it from the Start menu only when you need it
 - **Less motion:** the animation is skipped if you turned animations off in Windows
 
 <a id="install"></a>
@@ -51,7 +52,8 @@ It works the other way too. No account, no cloud, and nothing to install on the 
 ## Install
 
 1. Download **[Hopla-Setup.exe](https://github.com/awuu/hopla/releases/latest)** and run it.
-2. Drop a file on the pill. The first time, Windows Firewall asks for permission. Choose **Allow**, and tick public networks too if your home Wi-Fi is marked as public.
+2. Pick a language and choose whether Hopla should run in the background.
+3. Drop a file on the pill. The first time, Windows Firewall asks for permission. Choose **Allow**, and tick public networks too if your home Wi-Fi is marked as public.
 
 Prefer not to install? **Hopla-Portable.exe** on the same page runs on its own.
 
@@ -65,10 +67,12 @@ The files have no paid publisher certificate, so SmartScreen may show an “unkn
 <td width="50%" align="center" valign="top"><img src="docs/img/help.png" alt="Tips in the panel"></td>
 <td width="50%" valign="top">
 
-Hopla opens these tips by itself if the phone stays silent for 30 seconds.
+Hopla opens these tips by itself if the phone stays silent for 15 seconds.
+
+- Click **Unblock in the firewall** and accept the Windows prompt. This does not turn the firewall off: it lets in only Hopla, only from your local network, and only until Hopla closes.
 
 - Put both devices on the **same Wi-Fi** and turn off the VPN on the phone.
-- In Windows Security, open **Allow an app through firewall** and tick Hopla for both network types.
+- Using an antivirus with its own firewall, such as ESET? Mark your Wi-Fi as trusted there.
 - **Guest, hotel and office networks** often block devices from seeing each other. A hotspot from the phone helps.
 - Several network cards? Hopla skips VPN, WSL, Hyper-V and VirtualBox. You can also pick the address yourself.
 
@@ -94,6 +98,7 @@ flowchart LR
 | Uploads go to a `.part` file and are renamed at the end | A broken transfer never looks like a finished file |
 | A free name is reserved with the `wx` flag | Checking and creating is one step, so two uploads cannot take the same name |
 | Node’s 5-minute request limit is replaced by a 2-minute idle limit | A long video gets through, a dead connection does not hang |
+| The firewall button adds one temporary rule | Turning the whole firewall off would expose every other program too |
 | The glass is two windows | Windows blurs only nearly square windows, so a blurred one lies under the rounded one |
 
 <a id="security"></a>
@@ -134,14 +139,16 @@ Not directly. Zip it first and drop the ZIP.
 <details>
 <summary><b>Where is the pill after I hide it?</b></summary>
 
-In the tray, next to the clock. Click the Hopla icon to bring it back. Right-click it to change the folder or position, start Hopla with Windows, or quit.
+Press <kbd>Win</kbd> + <kbd>J</kbd> or click the Hopla icon in the tray, next to the clock. Right-click the icon to change the language, folder or position, turn background mode on or off, or quit.
+
+On Copilot+ PCs Windows may keep <kbd>Win</kbd> + <kbd>J</kbd> for itself. Use the tray icon there.
 
 </details>
 
 <details>
 <summary><b>Why is there no blur on my computer?</b></summary>
 
-Windows can blur what is behind a window since Windows 11 22H2. On older versions the pill is almost white, so the text stays readable. The blur also turns off with <b>Transparency effects</b> in Windows settings.
+Windows can blur what is behind a window since Windows 11 22H2. On older versions the pill is almost white, so the text stays readable. The blur also turns off in battery saver and with <b>Transparency effects</b> in Windows settings.
 
 </details>
 

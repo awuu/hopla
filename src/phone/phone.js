@@ -5,7 +5,7 @@ const TEXT = {
     files: 'Pliki z komputera',
     empty: 'Nic tu jeszcze nie ma. Upuść plik na pigułkę Hopla, a pojawi się tutaj.',
     download: 'Pobierz',
-    started: 'Pobieranie zaczęte',
+    started: 'Zaczęte',
     tipApple: 'Pobrane pliki znajdziesz w aplikacji Pliki, w folderze Pobrane.',
     tipOther: 'Pobrane pliki znajdziesz w powiadomieniach i w folderze Pobrane.',
     sendTitle: 'Z telefonu na komputer',
@@ -17,7 +17,7 @@ const TEXT = {
     canceled: 'Anulowano',
     cancel: 'Anuluj',
     again: 'Ponów',
-    left: (time) => `Link działa jeszcze ${time}`,
+    left: (time) => `Link działa ${time}`,
     offline: 'Brak połączenia z komputerem. Sprawdź, czy telefon jest w tym samym Wi-Fi.',
     endedTitle: 'Ten link już nie działa',
     endedText: 'Wygasł albo został zamknięty na komputerze. Upuść plik na pigułkę jeszcze raz i zeskanuj nowy kod.',
@@ -27,7 +27,7 @@ const TEXT = {
     files: 'Files from your computer',
     empty: 'Nothing here yet. Drop a file on the Hopla pill and it shows up here.',
     download: 'Download',
-    started: 'Download started',
+    started: 'Started',
     tipApple: 'Find downloads in the Files app, in the Downloads folder.',
     tipOther: 'Find downloads in your notifications and in the Downloads folder.',
     sendTitle: 'From phone to computer',
@@ -45,9 +45,54 @@ const TEXT = {
     endedText: 'It expired or was closed on the computer. Drop the file on the pill again and scan the new code.',
     retry: 'Check again',
   },
+  zh: {
+    files: '电脑上的文件',
+    empty: '这里还没有文件。把文件拖到 Hopla 胶囊上，就会显示在这里。',
+    download: '下载',
+    started: '已开始',
+    tipApple: '下载的文件在“文件”App 的“下载”文件夹中。',
+    tipOther: '下载的文件在通知和“下载”文件夹中。',
+    sendTitle: '从手机到电脑',
+    send: '发送到电脑',
+    awake: '文件发送完成前，请保持屏幕常亮。',
+    waiting: '等待中',
+    sent: '已在电脑上',
+    failed: '发送失败。请检查 Wi-Fi 和电脑的可用空间。',
+    canceled: '已取消',
+    cancel: '取消',
+    again: '重试',
+    left: (time) => `链接剩余 ${time}`,
+    offline: '无法连接电脑。请确认手机连接的是同一个 Wi-Fi。',
+    endedTitle: '此链接已失效',
+    endedText: '链接已过期或已在电脑上关闭。请重新把文件拖到胶囊上，然后扫描新的二维码。',
+    retry: '重新检查',
+  },
+  ru: {
+    files: 'Файлы с компьютера',
+    empty: 'Здесь пока ничего нет. Перетащите файл на капсулу Hopla, и он появится здесь.',
+    download: 'Скачать',
+    started: 'Началось',
+    tipApple: 'Скачанные файлы лежат в приложении «Файлы», в папке «Загрузки».',
+    tipOther: 'Скачанные файлы ищите в уведомлениях и в папке «Загрузки».',
+    sendTitle: 'С телефона на компьютер',
+    send: 'Отправить на компьютер',
+    awake: 'Не выключайте экран, пока файлы отправляются.',
+    waiting: 'В очереди',
+    sent: 'На компьютере',
+    failed: 'Не отправлено. Проверьте Wi-Fi и свободное место на компьютере.',
+    canceled: 'Отменено',
+    cancel: 'Отмена',
+    again: 'Повторить',
+    left: (time) => `Ссылка: ${time}`,
+    offline: 'Нет связи с компьютером. Проверьте, что телефон в той же сети Wi-Fi.',
+    endedTitle: 'Ссылка больше не работает',
+    endedText: 'Её срок истёк или её закрыли на компьютере. Перетащите файл на капсулу ещё раз и отсканируйте новый код.',
+    retry: 'Проверить снова',
+  },
 };
 
-const lang = navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+const phoneLang = navigator.language.slice(0, 2).toLowerCase();
+const lang = Object.hasOwn(TEXT, phoneLang) ? phoneLang : 'en';
 const text = TEXT[lang];
 const $ = (id) => document.getElementById(id);
 const base = location.pathname;
@@ -70,6 +115,29 @@ function element(tag, className, content = '') {
   node.className = className;
   node.textContent = content; // nigdy innerHTML: nazwa pliku to obcy tekst
   return node;
+}
+
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(use);
+  return svg;
+}
+
+const KINDS = [
+  ['photo', /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|svg)$/i],
+  ['video', /\.(mp4|mov|mkv|avi|webm|m4v)$/i],
+  ['audio', /\.(mp3|m4a|wav|flac|ogg|aac)$/i],
+  ['zip', /\.(zip|rar|7z|gz)$/i],
+];
+
+// Ikona zależy tylko od rozszerzenia. Nieznany plik dostaje ikonę dokumentu.
+function kindIcon(name) {
+  const tile = element('span', 'kind');
+  tile.append(icon(KINDS.find(([, pattern]) => pattern.test(name))?.[0] ?? 'doc'));
+  return tile;
 }
 
 function formatSize(bytes) {
@@ -108,7 +176,9 @@ function showFile(file) {
     info.textContent = `${formatSize(file.size)} · ${text.started}`;
     $('tip').hidden = false;
   });
-  card.append(nameElement(file.name), info, link);
+  const label = element('span', 'label');
+  label.append(nameElement(file.name), info);
+  card.append(kindIcon(file.name), label, link);
   $('files').append(card);
 }
 
@@ -171,24 +241,28 @@ function addUpload(file) {
   info.setAttribute('role', 'status');
   const button = element('button', 'button quiet');
   button.type = 'button';
-  const bar = element('span', 'bar');
-  const fill = element('span', '');
-  bar.append(fill);
-  card.append(nameElement(file.name), info, button, bar);
+  const check = element('span', 'check');
+  check.append(icon('check'));
+  check.hidden = true;
+  const label = element('span', 'label');
+  label.append(nameElement(file.name), info);
+  card.append(kindIcon(file.name), label, button, check);
   $('uploads').append(card);
 
   const item = {
     file,
     request: null,
+    // Podczas wysyłania przycisk to pierścień postępu, a dotknięcie go anuluje.
     set(status, action) {
       info.textContent = status;
       button.hidden = !action;
-      button.textContent = action ?? '';
+      check.hidden = Boolean(action);
+      button.classList.toggle('ring', action === text.cancel);
+      button.textContent = action === text.cancel ? '' : action;
       button.setAttribute('aria-label', `${action}: ${file.name}`);
     },
     progress(part) {
-      bar.hidden = part === null;
-      fill.style.transform = `scaleX(${part ?? 0})`;
+      button.style.setProperty('--part', part);
     },
   };
   button.addEventListener('click', () => {
@@ -197,7 +271,7 @@ function addUpload(file) {
     if (place >= 0) {
       queue.splice(place, 1);
       item.set(text.canceled, text.again);
-      return item.progress(null);
+      return;
     }
     enqueue(item);
   });
@@ -228,15 +302,12 @@ function send(item) {
     request.onload = () => {
       const ok = request.status === 201;
       item.set(ok ? `${formatSize(total)} · ${text.sent}` : text.failed, ok ? null : text.again);
-      item.progress(ok ? 1 : null);
     };
     request.onerror = () => {
       item.set(text.failed, text.again);
-      item.progress(null);
     };
     request.onabort = () => {
       item.set(text.canceled, text.again);
-      item.progress(null);
     };
     request.open('POST', `${base}/upload?name=${encodeURIComponent(item.file.name)}`);
     request.send(item.file);
