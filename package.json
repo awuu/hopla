@@ -1,12 +1,21 @@
 {
   "name": "hopla",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Drop a file on the pill, scan the QR code, get it on your phone.",
+  "author": "awuu",
+  "license": "MIT",
+  "homepage": "https://github.com/awuu/hopla",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awuu/hopla.git"
+  },
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test"
+    "share": "node scripts/share.js",
+    "test": "node --test",
+    "build": "electron-builder --win --publish never"
   },
   "dependencies": {
     "qrcode": "^1.5.4"
@@ -14,5 +23,31 @@
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.awuu.hopla",
+    "productName": "Hopla",
+    "copyright": "Copyright © 2026 awuu",
+    "files": ["src/**/*", "package.json"],
+    "electronLanguages": ["en-US", "pl"],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "Hopla-Setup.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Hopla-Portable.exe"
+    }
   }
 }

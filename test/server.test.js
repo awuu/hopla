@@ -9,6 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
 const { setTimeout: sleep } = require('node:timers/promises');
+const { removeLeftovers } = require('../src/server/files');
 const { createHoplaServer } = require('../src/server/server');
 
 const MB = 1024 * 1024;
@@ -50,7 +51,9 @@ test('lista plików pokazuje nazwę i rozmiar, ale nie ścieżkę', async (t) =>
   const { server, makeFile } = setup(t);
   const session = await server.openSession([makeFile('a.txt', 'abc')]);
   const res = await fetch(`${session.url}/files`);
-  assert.deepEqual(await res.json(), { files: [{ id: '1', name: 'a.txt', size: 3 }] });
+  const { files, expiresIn } = await res.json();
+  assert.deepEqual(files, [{ id: '1', name: 'a.txt', size: 3 }]);
+  assert.ok(expiresIn > 0 && expiresIn <= 10 * 60 * 1000);
 });
 
 test('pobiera plik z polskimi znakami w nazwie', async (t) => {
@@ -154,8 +157,8 @@ test('trwające pobieranie kończy się mimo zamknięcia sesji', async (t) => {
 });
 
 test('zapisuje plik z telefonu i powiadamia aplikację', async (t) => {
-  const uploads = [];
-  const { server, saveDir, received } = setup(t, { onUpload: (saved) => uploads.push(saved) });
+  const events = [];
+  const { server, saveDir, received } = setup(t, { onTransfer: (event) => events.push(event) });
   const session = await server.openSession();
   const content = crypto.randomBytes(16 * MB);
   const res = await upload(session, 'zdjęcie.jpg', content);
@@ -163,7 +166,11 @@ test('zapisuje plik z telefonu i powiadamia aplikację', async (t) => {
   assert.deepEqual(await res.json(), { name: 'zdjęcie.jpg', size: content.length });
   assert.deepEqual(received(), ['zdjęcie.jpg']);
   assert.ok(content.equals(fs.readFileSync(path.join(saveDir, 'zdjęcie.jpg'))));
-  assert.equal(uploads[0].path, path.join(saveDir, 'zdjęcie.jpg'));
+  const last = events.at(-1);
+  assert.equal(last.state, 'done');
+  assert.equal(last.direction, 'up');
+  assert.equal(last.path, path.join(saveDir, 'zdjęcie.jpg'));
+  assert.ok(events.some((event) => event.state === 'active' && event.bytes > 0), 'brak postępu');
 });
 
 test('nazwy ../ i CON nie wychodzą poza folder odbioru', async (t) => {
@@ -195,8 +202,8 @@ test('dziesięć plików o tej samej nazwie wysłanych naraz', async (t) => {
 });
 
 test('przerwany transfer nie zostawia śladu', async (t) => {
-  const uploads = [];
-  const { server, received } = setup(t, { onUpload: (saved) => uploads.push(saved) });
+  const states = [];
+  const { server, received } = setup(t, { onTransfer: (event) => states.push(event.state) });
   const session = await server.openSession();
   const req = http.request(`${session.url}/upload?name=film.mp4`, {
     method: 'POST',
@@ -207,6 +214,54 @@ test('przerwany transfer nie zostawia śladu', async (t) => {
   await waitFor(() => received().some((name) => name.endsWith('.part')), 'plik tymczasowy');
   req.destroy();
   await waitFor(() => received().length === 0, 'usunięcie pliku tymczasowego');
-  assert.deepEqual(uploads, []);
+  assert.equal(states.at(-1), 'failed');
+  assert.ok(!states.includes('done'));
   assert.equal((await fetch(`${session.url}/files`)).status, 200);
+});
+
+test('strona dla telefonu działa, a zły token dostaje ją ze statusem 404', async (t) => {
+  let phones = 0;
+  const { server } = setup(t, { onPhone: () => phones++ });
+  const session = await server.openSession();
+  const res = await fetch(session.url);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.equal(phones, 1);
+  const bad = await fetch(session.url.replace(session.token, 'x'.repeat(32)));
+  assert.equal(bad.status, 404);
+  assert.match(bad.headers.get('content-type'), /html/);
+  assert.equal(phones, 1);
+});
+
+test('oddaje tylko pliki strony, nic więcej z dysku', async (t) => {
+  const { server } = setup(t);
+  const { origin } = new URL((await server.openSession()).url);
+  for (const name of ['phone.css', 'phone.js', 'icon.png']) {
+    assert.equal((await fetch(`${origin}/assets/${name}`)).status, 200, name);
+  }
+  for (const name of ['server.js', '..%2Fserver%2Fserver.js', '%2e%2e/package.json', 'constructor']) {
+    assert.equal((await fetch(`${origin}/assets/${name}`)).status, 404, name);
+  }
+});
+
+test('pliki można dołożyć do działającego linku', async (t) => {
+  const { server, makeFile } = setup(t);
+  const session = await server.openSession([makeFile('a.txt', 'a')]);
+  await server.addFiles(session.token, [makeFile('b.txt', 'bb')]);
+  const { files } = await (await fetch(`${session.url}/files`)).json();
+  assert.deepEqual(files.map((file) => file.name), ['a.txt', 'b.txt']);
+  assert.equal(await (await fetch(`${session.url}/files/2`)).text(), 'bb');
+  server.closeSession(session.token);
+  assert.equal(await server.addFiles(session.token, [makeFile('c.txt', 'c')]), null);
+});
+
+test('sprzątanie usuwa tylko własne pliki tymczasowe', async (t) => {
+  const { saveDir, received } = setup(t);
+  fs.mkdirSync(saveDir);
+  for (const name of ['.hopla-0123456789abcdef.part', '.hopla-moje.part', 'film.part']) {
+    fs.writeFileSync(path.join(saveDir, name), 'x');
+  }
+  await removeLeftovers(saveDir);
+  assert.deepEqual(received(), ['.hopla-moje.part', 'film.part']);
+  await removeLeftovers(path.join(saveDir, 'nie-ma-takiego'));
 });

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Hopla</title>
+  <link rel="stylesheet" href="pill.css">
+  <script src="strings.js" defer></script>
+  <script src="pill.js" defer></script>
+</head>
+<body>
+  <div id="shell" data-view="pill">
+
+    <button id="pill" type="button" aria-expanded="false" aria-controls="panel">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="mark-file" d="M9 3h4l3 3v6H9z"/>
+        <path class="mark-net" d="M4 16q8 5 16 0M6 18v3M18 18v3"/>
+      </svg>
+      <span id="pill-text">Hopla</span>
+      <span id="pill-bar" class="pill-bar" hidden><span></span></span>
+    </button>
+
+    <!-- Trampolina: widoczna podczas przeciągania i przez chwilę po upuszczeniu. -->
+    <div id="zone" aria-hidden="true">
+      <svg viewBox="0 0 332 116">
+        <g class="phone"><rect x="252" y="22" width="44" height="78" rx="9"/><path d="M268 30h12"/></g>
+        <path class="legs" d="M50 84v18M150 84v18"/>
+        <path class="net" d="M40 78Q100 84 160 78"/>
+        <g class="flyer"><path d="M-11 -30h14l9 9v21h-23z"/><path class="fold" d="M3 -30l9 9h-9z"/></g>
+      </svg>
+      <p id="zone-text"></p>
+    </div>
+
+    <main id="panel">
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section id="menu" hidden>
+        <p id="menu-text" class="lead"></p>
+        <button id="choose" class="button" type="button"></button>
+        <button id="receive" class="button quiet" type="button"></button>
+      </section>
+
+      <section id="firewall" hidden>
+        <h1 id="firewall-title"></h1>
+        <p id="firewall-text"></p>
+        <p id="firewall-tip"></p>
+        <button id="firewall-ok" class="button" type="button"></button>
+        <button id="firewall-cancel" class="button quiet" type="button"></button>
+      </section>
+
+      <section id="session" hidden>
+        <div id="code">
+          <img id="qr" alt="" width="232" height="232" draggable="false">
+        </div>
+        <h1 id="session-title"></h1>
+        <p id="session-text"></p>
+        <button id="toggle-code" class="link" type="button" hidden></button>
+
+        <ul id="files" class="rows"></ul>
+        <h2 id="received-title" hidden></h2>
+        <ul id="received" class="rows"></ul>
+
+        <div class="pair">
+          <button id="add" class="button quiet" type="button"></button>
+          <button id="end" class="button" type="button"></button>
+        </div>
+
+        <details id="help">
+          <summary id="help-title"></summary>
+          <ol id="help-list"></ol>
+          <label id="host-label" for="host"></label>
+          <select id="host"></select>
+          <button id="copy" class="link" type="button"></button>
+        </details>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

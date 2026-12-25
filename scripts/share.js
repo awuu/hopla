@@ -2,7 +2,6 @@
 
 // Ręczny test serwera bez Electrona:
 //   node scripts/share.js "C:\ścieżka\do\pliku.jpg"
-// Kod QR prowadzi prosto do pliku, bo strona na telefon powstanie w etapie 2.
 
 const os = require('node:os');
 const path = require('node:path');
@@ -21,14 +20,15 @@ async function main() {
   const server = createHoplaServer({
     host,
     saveDir: path.join(os.homedir(), 'Downloads', 'Hopla'),
-    onUpload: (saved) => console.log(`Odebrano: ${saved.path}`),
+    onTransfer: (transfer) => {
+      if (transfer.state !== 'active') console.log(`${transfer.name}: ${transfer.state}`);
+    },
   });
   const session = await server.openSession([path.resolve(file)]);
-  const link = `${session.url}/files/${session.files[0].id}`;
 
-  console.log(await QRCode.toString(link, { type: 'terminal', small: true }));
+  console.log(await QRCode.toString(session.url, { type: 'terminal', small: true }));
   console.log(`Plik:   ${session.files[0].name}`);
-  console.log(`Adres:  ${link}`);
+  console.log(`Adres:  ${session.url}`);
   console.log(`Ważny do ${new Date(session.expiresAt).toLocaleTimeString('pl-PL')}. Ctrl+C kończy.`);
   const others = listAddresses().filter((entry) => entry.address !== host);
   if (others.length) {

@@ -41,6 +41,14 @@ class SessionStore {
     return session;
   }
 
+  // Dokłada pliki do istniejącego linku. Telefon zobaczy je bez skanowania od nowa.
+  addFiles(token, files) {
+    const session = this.get(token);
+    if (!session) return false;
+    for (const file of files) session.files.set(file.id, file);
+    return true;
+  }
+
   close(token) {
     const session = this.#sessions.get(token);
     if (!session) return;

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#EEF2FD">
+  <meta name="color-scheme" content="light">
+  <title>Hopla</title>
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/phone.css">
+  <script src="/assets/phone.js" defer></script>
+</head>
+<body>
+  <header>
+    <span class="brand"><img src="/assets/icon.png" alt="" width="32" height="32">Hopla</span>
+    <span id="time" class="time"></span>
+  </header>
+
+  <main id="live" hidden>
+    <p id="offline" class="notice" role="status" hidden></p>
+
+    <section aria-labelledby="files-title">
+      <h1 id="files-title"></h1>
+      <p id="empty" class="muted" hidden></p>
+      <ul id="files" class="cards"></ul>
+      <p id="tip" class="muted" hidden></p>
+    </section>
+
+    <section aria-labelledby="send-title">
+      <h2 id="send-title"></h2>
+      <ul id="uploads" class="cards"></ul>
+      <p id="awake" class="muted" hidden></p>
+    </section>
+
+    <div class="dock">
+      <input id="picker" type="file" multiple>
+      <label id="send" class="button wide" for="picker"></label>
+    </div>
+  </main>
+
+  <main id="ended" class="ended" hidden>
+    <h1 id="ended-title"></h1>
+    <p id="ended-text"></p>
+    <button id="retry" class="button" type="button"></button>
+  </main>
+
+  <noscript><p class="ended">Hopla needs JavaScript. / Hopla potrzebuje JavaScriptu.</p></noscript>
+</body>
+</html>

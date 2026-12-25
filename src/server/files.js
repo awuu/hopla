@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 
 const FALLBACK_NAME = 'plik';
@@ -65,14 +66,26 @@ async function reserveName(dir, name) {
   }
 }
 
+// Przepuszcza dane bez zmian i mówi, ile bajtów już przeszło.
+function meter(onBytes) {
+  let total = 0;
+  return new Transform({
+    transform(chunk, encoding, done) {
+      total += chunk.length;
+      onBytes(total);
+      done(null, chunk);
+    },
+  });
+}
+
 // Zapisuje strumień do pliku tymczasowego i dopiero po udanym końcu
 // nadaje mu właściwą nazwę. Przerwany transfer niczego nie zostawia.
-async function saveStream(stream, dir, requestedName) {
+async function saveStream(stream, dir, requestedName, onBytes = () => {}) {
   await fs.promises.mkdir(dir, { recursive: true });
   const temp = path.join(dir, `.hopla-${crypto.randomBytes(8).toString('hex')}.part`);
   let target;
   try {
-    await pipeline(stream, fs.createWriteStream(temp, { flags: 'wx' }));
+    await pipeline(stream, meter(onBytes), fs.createWriteStream(temp, { flags: 'wx' }));
     const { size } = await fs.promises.stat(temp);
     target = await reserveName(dir, sanitizeName(requestedName));
     // Podmieniamy pusty plik, który przed chwilą sami utworzyliśmy.
@@ -85,4 +98,12 @@ async function saveStream(stream, dir, requestedName) {
   }
 }
 
-module.exports = { sanitizeName, saveStream };
+// Usuwa resztki po transferach przerwanych nagłym wyłączeniem komputera.
+// Rusza tylko pliki o nazwie, którą nadaje sama Hopla.
+async function removeLeftovers(dir) {
+  const names = await fs.promises.readdir(dir).catch(() => []);
+  const leftovers = names.filter((name) => /^\.hopla-[0-9a-f]{16}\.part$/.test(name));
+  await Promise.all(leftovers.map((name) => fs.promises.rm(path.join(dir, name), { force: true })));
+}
+
+module.exports = { meter, removeLeftovers, sanitizeName, saveStream };
